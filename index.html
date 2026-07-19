@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>1º Campeonato Rei Pelé Curitiba</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/12.15.0/firebase-app-compat.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/12.15.0/firebase-firestore-compat.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/12.15.0/firebase-storage-compat.min.js"></script>
+<style>
+:root{
+  --black:#0a0906; --panel:#141210; --panel-2:#1b1814;
+  --gold:#d4a72c; --gold-bright:#f2c94c; --white:#f4efe2;
+  --line:#33301f; --muted:#9c9484; --danger:#b3492f; --good:#8fbf6b;
+}
+*{box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{margin:0;background:var(--black);color:var(--white);font-family:'Segoe UI',Arial,Helvetica,sans-serif;min-height:100vh;}
+a{color:inherit;text-decoration:none;}
+h1,h2,h3{font-family:Arial,sans-serif;font-weight:900;letter-spacing:0.03em;text-transform:uppercase;margin:0;}
+::selection{background:var(--gold);color:#171308;}
+img{max-width:100%;display:block;}
+
+/* ---- Top nav ---- */
+#topnav{position:sticky;top:0;z-index:40;background:rgba(10,9,6,0.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);}
+.nav-inner{max-width:1080px;margin:0 auto;display:flex;align-items:center;gap:18px;padding:12px 16px;}
+.brand{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:900;letter-spacing:0.06em;white-space:nowrap;}
+.brand .crown{color:var(--gold);}
+.brand span{color:var(--gold-bright);}
+.navlinks{display:flex;gap:2px;overflow-x:auto;flex:1;}
+.navlinks a{flex:0 0 auto;padding:8px 12px;font-size:11.5px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap;}
+.navlinks a.active{color:var(--gold-bright);border-bottom-color:var(--gold);}
+.navlinks::-webkit-scrollbar{height:0;}
+
+main{max-width:1080px;margin:0 auto;padding:0 16px 70px;}
+
+/* ---- Hero (home) ---- */
+.hero{position:relative;text-align:center;padding:56px 16px 44px;border-bottom:1px solid var(--line);margin-bottom:8px;
+  background:radial-gradient(900px 420px at 50% -10%,rgba(212,167,44,0.16),transparent 60%);}
+.hero .eyebrow{color:var(--gold);font-size:12px;letter-spacing:0.3em;text-transform:uppercase;margin-bottom:10px;}
+.hero h1{font-size:clamp(30px,7vw,54px);line-height:1.02;}
+.hero h1 .gold{color:var(--gold-bright);}
+.hero .slogan{margin-top:12px;font-size:14px;color:var(--muted);font-style:italic;letter-spacing:0.02em;}
+.hero .cta-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:26px;}
+.cta{padding:12px 22px;border-radius:3px;font-size:12px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;cursor:pointer;border:1px solid var(--gold);}
+.cta.solid{background:linear-gradient(180deg,var(--gold-bright),var(--gold));color:#171308;border:none;}
+.cta.outline{color:var(--gold-bright);background:transparent;}
+
+.info-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:28px 0 40px;}
+.info-card{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:16px;text-align:center;}
+.info-card .val{font-size:17px;font-weight:900;color:var(--gold-bright);}
+.info-card .lbl{font-size:10.5px;color:var(--muted);letter-spacing:0.08em;text-transform:uppercase;margin-top:4px;}
+
+.section-title{display:flex;align-items:center;gap:12px;margin:0 0 18px;}
+.section-title h2{font-size:16px;letter-spacing:0.1em;}
+.section-title .rule{flex:1;height:1px;background:var(--line);}
+.section-block{margin-bottom:46px;}
+
+/* ---- Cards / grids ---- */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:4px;overflow:hidden;cursor:pointer;transition:border-color .15s;}
+.card:hover{border-color:var(--gold);}
+.card-media{width:100%;aspect-ratio:1/1;background:#0d0c09 center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:11px;}
+.card-media video{width:100%;height:100%;object-fit:cover;}
+.card-body{padding:10px 10px 12px;}
+.card-body .t{font-size:12.5px;font-weight:700;margin:0 0 2px;}
+.card-body .s{font-size:11px;color:var(--muted);}
+.empty{color:var(--muted);font-size:12.5px;padding:30px 0;text-align:center;border:1px dashed var(--line);border-radius:4px;}
+
+/* ---- Games / rounds ---- */
+.round-group{margin-bottom:26px;}
+.round-label{font-size:12px;color:var(--gold-bright);letter-spacing:0.1em;text-transform:uppercase;font-weight:800;margin-bottom:10px;}
+.game-row{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin-bottom:8px;flex-wrap:wrap;}
+.game-teams{display:flex;align-items:center;gap:10px;flex:1;min-width:220px;font-size:13.5px;font-weight:700;}
+.game-teams .vs{color:var(--muted);font-weight:400;font-size:11px;}
+.game-score{font-size:18px;font-weight:900;color:var(--gold-bright);}
+.game-meta{font-size:11px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap;}
+.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;}
+.badge.agendado{background:#2a2716;color:var(--gold-bright);}
+.badge.finalizado{background:#1c2b18;color:var(--good);}
+
+/* ---- Table ---- */
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:4px;overflow:hidden;font-size:12.5px;}
+th,td{padding:10px 8px;text-align:center;border-bottom:1px solid var(--line);}
+th{color:var(--gold-bright);font-size:10.5px;letter-spacing:0.06em;text-transform:uppercase;}
+td:nth-child(2),th:nth-child(2){text-align:left;}
+tr:last-child td{border-bottom:none;}
+.pos{font-weight:800;color:var(--gold-bright);}
+
+/* ---- Prizes ---- */
+.prize-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;}
+.prize-card{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:22px 16px;text-align:center;}
+.prize-card .medal{font-size:30px;}
+.prize-card .place{font-size:12px;color:var(--gold-bright);letter-spacing:0.08em;text-transform:uppercase;margin:8px 0 4px;font-weight:800;}
+.prize-card .amount{font-size:20px;font-weight:900;}
+.prize-card .items{font-size:11px;color:var(--muted);margin-top:6px;}
+
+/* ---- Generic content card ---- */
+.content-card{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:22px;}
+.content-card p{color:var(--muted);font-size:13.5px;line-height:1.7;margin:0 0 10px;}
+.content-card iframe{width:100%;height:280px;border:0;border-radius:4px;margin-top:14px;}
+
+/* ---- Modal ---- */
+#modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:60;display:none;align-items:flex-start;justify-content:center;padding:40px 16px;overflow-y:auto;}
+#modal-overlay.show{display:flex;}
+.modal-box{background:var(--panel);border:1px solid var(--gold);border-radius:6px;max-width:520px;width:100%;padding:26px;position:relative;}
+.modal-close{position:absolute;top:12px;right:12px;background:none;border:1px solid var(--line);color:var(--white);width:28px;height:28px;border-radius:3px;cursor:pointer;}
+.modal-media{width:100%;max-height:280px;object-fit:cover;border-radius:4px;margin-bottom:16px;background:#0d0c09;}
+.modal-box h2{font-size:18px;margin-bottom:4px;}
+.modal-box .sub{color:var(--gold-bright);font-size:12px;letter-spacing:0.06em;text-transform:uppercase;margin-bottom:14px;}
+.stat-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;}
+.stat-pill{background:var(--panel-2);border:1px solid var(--line);border-radius:3px;padding:8px 12px;font-size:11px;text-align:center;min-width:70px;}
+.stat-pill b{display:block;font-size:16px;color:var(--gold-bright);}
+
+/* ---- Forms (shared: public + admin) ---- */
+.field{margin-bottom:12px;}
+.field label{display:block;font-size:11px;color:var(--muted);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:6px;}
+input[type=text],input[type=password],input[type=url],input[type=date],input[type=time],input[type=number],select,textarea{
+  width:100%;padding:11px 12px;background:var(--panel-2);border:1px solid var(--line);color:var(--white);border-radius:3px;font-size:14px;outline:none;font-family:inherit;}
+textarea{resize:vertical;min-height:70px;}
+input:focus,select:focus,textarea:focus{border-color:var(--gold);}
+input[type=file]{width:100%;padding:8px;background:var(--panel-2);border:1px dashed var(--line);color:var(--muted);border-radius:3px;font-size:12px;margin-top:6px;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+@media(max-width:560px){.grid2{grid-template-columns:1fr;}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(180deg,var(--gold-bright),var(--gold));color:#171308;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;font-size:12.5px;border:none;border-radius:3px;padding:11px 18px;cursor:pointer;}
+.btn:hover{filter:brightness(1.06);}
+.btn-block{width:100%;margin-top:6px;}
+.status-line{font-size:12px;margin-top:10px;min-height:16px;color:var(--muted);}
+.status-line.ok{color:var(--good);}
+.status-line.err{color:#e4674a;}
+.bar-wrap{height:5px;background:var(--panel-2);border-radius:3px;margin-top:8px;overflow:hidden;display:none;}
+.bar{height:100%;width:0%;background:linear-gradient(90deg,var(--gold),var(--gold-bright));transition:width .15s;}
+
+/* ---- Admin ---- */
+.admin-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;margin-bottom:22px;border-bottom:1px solid var(--line);}
+.admin-tabs button{flex:0 0 auto;background:none;border:none;color:var(--muted);padding:10px 14px;font-size:11.5px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;}
+.admin-tabs button.active{color:var(--gold-bright);border-bottom-color:var(--gold);}
+.admin-panel{display:none;}
+.admin-panel.active{display:block;}
+.form-card{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:20px;margin-bottom:24px;}
+.form-card h3{font-size:13px;letter-spacing:0.08em;color:var(--gold-bright);margin-bottom:16px;}
+.item-row{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:10px 12px;margin-bottom:8px;}
+.item-row img,.item-row .ph{width:42px;height:42px;border-radius:3px;object-fit:cover;background:var(--panel-2);flex:0 0 auto;}
+.item-row .info{flex:1;min-width:0;}
+.item-row .info .t{font-size:12.5px;font-weight:700;}
+.item-row .info .s{font-size:11px;color:var(--muted);}
+.item-row .del{background:none;border:1px solid var(--line);color:var(--white);width:28px;height:28px;border-radius:3px;cursor:pointer;flex:0 0 auto;}
+.item-row .del:hover{background:var(--danger);border-color:var(--danger);}
+
+/* ---- Gate ---- */
+#gate{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;background:radial-gradient(900px 500px at 50% 20%,rgba(212,167,44,0.10),transparent 60%),var(--black);padding:24px;}
+#gate.show{display:flex;}
+.gate-card{width:100%;max-width:360px;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:32px 28px;text-align:center;position:relative;}
+.gate-card::before{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);width:60px;height:3px;background:linear-gradient(90deg,var(--gold),var(--gold-bright));}
+.gate-card .crown{font-size:28px;color:var(--gold);margin-bottom:6px;}
+.gate-card h1{font-size:15px;margin:0 0 4px;letter-spacing:0.14em;}
+.gate-card p{color:var(--muted);font-size:12px;margin:0 0 20px;text-transform:none;letter-spacing:0;}
+
+footer{text-align:center;padding:30px 16px;color:var(--muted);font-size:11px;border-top:1px solid var(--line);letter-spacing:0.04em;}
+</style>
+</head>
+<body>
+
+<nav id="topnav">
+  <div class="nav-inner">
+    <a href="#home" class="brand"><span class="crown">👑</span> REI PELÉ <span>CURITIBA</span></a>
+    <div class="navlinks" id="navlinks">
+      <a href="#home" data-r="home">Início</a>
+      <a href="#jogos" data-r="jogos">Jogos</a>
+      <a href="#classificacao" data-r="classificacao">Classificação</a>
+      <a href="#times" data-r="times">Times</a>
+      <a href="#arbitragem" data-r="arbitragem">Arbitragem</a>
+      <a href="#organizacao" data-r="organizacao">Organização</a>
+      <a href="#galeria" data-r="galeria">Galeria</a>
+      <a href="#premiacao" data-r="premiacao">Premiação</a>
+      <a href="#inscricoes" data-r="inscricoes">Inscrições</a>
+      <a href="#localizacao" data-r="localizacao">Local</a>
+      <a href="#patrocinadores" data-r="patrocinadores">Patrocinadores</a>
+      <a href="#contato" data-r="contato">Contato</a>
+      <a href="#admin" data-r="admin">Painel</a>
+    </div>
+  </div>
+</nav>
+
+<main id="app"></main>
+
+<footer>1º Campeonato Rei Pelé Curitiba · Organização PK &amp; HF · Fair Play, Respeito e União dentro e fora de campo</footer>
+
+<!-- Modal for team/player/referee detail -->
+<div id="modal-overlay"><div class="modal-box" id="modal-box"></div></div>
+
+<!-- Admin password gate -->
+<div id="gate">
+  <div class="gate-card">
+    <div class="crown">👑</div>
+    <h1>Painel Administrativo</h1>
+    <p>Acesso restrito à organização</p>
+    <div class="field"><input type="password" id="gate-pass" placeholder="Senha de acesso" /></div>
+    <button class="btn btn-block" id="gate-btn">Entrar</button>
+    <div class="status-line err" id="gate-err"></div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   FIREBASE
+============================================================ */
+const firebaseConfig = {
+  apiKey: "AIzaSyB12piWHrp8SpHQCWyc5yXoImRSO0bR2uY",
+  authDomain: "campeonato-rei-pele.firebaseapp.com",
+  projectId: "campeonato-rei-pele",
+  storageBucket: "campeonato-rei-pele.firebasestorage.app",
+  messagingSenderId: "876620046926",
+  appId: "1:876620046926:web:718fcb0e1e0173f536991f"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+const storage = firebase.storage();
+
+/* ============================================================
+   DEFAULT CONFIG (used until admin overrides via painel > Configurações)
+============================================================ */
+const DEFAULT_CONFIG = {
+  nomeCampeonato: "1º Campeonato Rei Pelé Curitiba",
+  slogan: "A Lenda Inspira, O Futebol Move!",
+  dataInicio: "13 de setembro de 2026",
+  diaJogos: "Domingos",
+  totalTimes: "16",
+  taxaInscricao: "R$ 550,00",
+  taxaArbitragem: "R$ 320,00",
+  dataCongresso: "09 de setembro de 2026",
+  organizacao: "PK & HF",
+  endereco: "R. Aquelino Orestes Baglioli, 132–350, Prado Velho – Curitiba/PR, CEP: 80215-080",
+  whatsapp: "5541995950985",
+  telefone: "(41) 99595-0985",
+  regulamento: ""
+};
+
+/* ============================================================
+   STATE
+============================================================ */
+let CONFIG = {...DEFAULT_CONFIG};
+let TEAMS = [], PLAYERS = [], REFEREES = [], GAMES = [], GALLERY = [], ORGANIZERS = [], SPONSORS = [];
+let galFilter = 'all';
+const ADMIN_PASS = "1234";
+let adminUnlocked = false;
+
+function escapeHtml(s){ return (s||'').toString().replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function esc(s){ return escapeHtml(s); }
+
+/* ============================================================
+   FIRESTORE SUBSCRIPTIONS
+============================================================ */
+db.collection('config').doc('site').onSnapshot(doc=>{
+  CONFIG = doc.exists ? {...DEFAULT_CONFIG, ...doc.data()} : {...DEFAULT_CONFIG};
+  render();
+});
+function sub(colName, target, sortKey){
+  db.collection(colName).onSnapshot(snap=>{
+    const arr = [];
+    snap.forEach(d=> arr.push({id:d.id, ...d.data()}));
+    if(sortKey) arr.sort((a,b)=> (b[sortKey]?.seconds||0) - (a[sortKey]?.seconds||0));
+    window[target] = arr;
+    render();
+  });
+}
+db.collection('teams').onSnapshot(s=>{ TEAMS=[]; s.forEach(d=>TEAMS.push({id:d.id,...d.data()})); render(); });
+db.collection('players').onSnapshot(s=>{ PLAYERS=[]; s.forEach(d=>PLAYERS.push({id:d.id,...d.data()})); render(); });
+db.collection('referees').onSnapshot(s=>{ REFEREES=[]; s.forEach(d=>REFEREES.push({id:d.id,...d.data()})); render(); });
+db.collection('games').onSnapshot(s=>{ GAMES=[]; s.forEach(d=>GAMES.push({id:d.id,...d.data()})); render(); });
+db.collection('gallery').onSnapshot(s=>{ GALLERY=[]; s.forEach(d=>GALLERY.push({id:d.id,...d.data()})); GALLERY.sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0)); render(); });
+db.collection('organizers').onSnapshot(s=>{ ORGANIZERS=[]; s.forEach(d=>ORGANIZERS.push({id:d.id,...d.data()})); render(); });
+db.collection('sponsors').onSnapshot(s=>{ SPONSORS=[]; s.forEach(d=>SPONSORS.push({id:d.id,...d.data()})); render(); });
+
+/* ============================================================
+   ROUTER
+============================================================ */
+window.addEventListener('hashchange', render);
+window.addEventListener('DOMContentLoaded', render);
+
+function currentRoute(){ return (location.hash || '#home').slice(1); }
+
+function render(){
+  const route = currentRoute();
+  document.querySelectorAll('#navlinks a').forEach(a=> a.classList.toggle('active', a.dataset.r===route));
+  const app = document.getElementById('app');
+
+  if(route === 'admin'){
+    if(!adminUnlocked){ document.getElementById('gate').classList.add('show'); app.innerHTML=''; return; }
+    document.getElementById('gate').classList.remove('show');
+    app.innerHTML = renderAdmin();
+    bindAdmin();
+    return;
+  }
+  document.getElementById('gate').classList.remove('show');
+
+  const routes = {
+    home: renderHome, jogos: renderJogos, classificacao: renderClassificacao,
+    times: renderTimes, arbitragem: renderArbitragem, organizacao: renderOrganizacao,
+    galeria: renderGaleria, premiacao: renderPremiacao, inscricoes: renderInscricoes,
+    localizacao: renderLocalizacao, patrocinadores: renderPatrocinadores, contato: renderContato
+  };
+  app.innerHTML = (routes[route] || renderHome)();
+  bindPublic(route);
+}
+
+/* ============================================================
+   PUBLIC PAGES
+============================================================ */
+function renderHome(){
+  return `
+  <section class="hero">
+    <div class="eyebrow">Campeonato Amador de Futebol</div>
+    <h1>${esc(CONFIG.nomeCampeonato).replace(/(Rei Pelé)/i,'<span class="gold">$1</span>')}</h1>
+    <div class="slogan">"${esc(CONFIG.slogan)}"</div>
+    <div class="cta-row">
+      <a href="#inscricoes" class="cta solid">Inscrições</a>
+      <a href="#jogos" class="cta outline">Jogos</a>
+      <a href="#classificacao" class="cta outline">Classificação</a>
+    </div>
+  </section>
+  <div class="info-strip">
+    <div class="info-card"><div class="val">${esc(CONFIG.dataInicio)}</div><div class="lbl">Início do campeonato</div></div>
+    <div class="info-card"><div class="val">${esc(CONFIG.diaJogos)}</div><div class="lbl">Jogos realizados aos</div></div>
+    <div class="info-card"><div class="val">${esc(CONFIG.totalTimes)}</div><div class="lbl">Equipes participantes</div></div>
+    <div class="info-card"><div class="val">${esc(CONFIG.taxaInscricao)}</div><div class="lbl">Taxa de inscrição</div></div>
+    <div class="info-card"><div class="val">${esc(CONFIG.taxaArbitragem)}</div><div class="lbl">Taxa de arbitragem</div></div>
+    <div class="info-card"><div class="val">${esc(CONFIG.dataCongresso)}</div><div class="lbl">Congresso arbitral</div></div>
+    <div class="info-card"><div class="val">${esc(CONFIG.organizacao)}</div><div class="lbl">Organização oficial</div></div>
+  </div>
+  ${sectionTitle('Próximos jogos')}
+  ${gamesPreview()}
+  ${sectionTitle('Últimas da galeria')}
+  ${galleryGrid(GALLERY.slice(0,8))}
+  `;
+}
+function sectionTitle(t){ return `<div class="section-title"><h2>${esc(t)}</h2><div class="rule"></div></div>`; }
+function gamesPreview(){
+  const upcoming = GAMES.filter(g=>g.status!=='finalizado').slice(0,4);
+  if(upcoming.length===0) return `<div class="empty section-block">Nenhum jogo agendado ainda.</div>`;
+  return `<div class="section-block">${upcoming.map(gameRow).join('')}</div>`;
+}
+
+function teamName(id){ const t = TEAMS.find(x=>x.id===id); return t? t.nome : (id||'A definir'); }
+function refName(id){ const r = REFEREES.find(x=>x.id===id); return r? r.nome : (id||'A definir'); }
+
+function gameRow(g){
+  const finalizado = g.status === 'finalizado';
+  return `<div class="game-row">
+    <div class="game-teams">${esc(teamName(g.timeA))} <span class="vs">vs</span> ${esc(teamName(g.timeB))}</div>
+    ${finalizado ? `<div class="game-score">${g.placarA ?? 0} — ${g.placarB ?? 0}</div>` : ''}
+    <div class="game-meta">
+      <span class="badge ${finalizado?'finalizado':'agendado'}">${finalizado?'Finalizado':'Agendado'}</span>
+      <span>${esc(g.data||'')} ${esc(g.hora||'')}</span>
+      <span>${esc(g.campo||'')}</span>
+      <span>Árbitro: ${esc(refName(g.arbitro))}</span>
+    </div>
+  </div>`;
+}
+
+function renderJogos(){
+  if(GAMES.length===0) return sectionTitle('Jogos') + `<div class="empty">Nenhum jogo cadastrado ainda.</div>`;
+  const rounds = {};
+  GAMES.forEach(g=>{ const r = g.rodada || 'Sem rodada'; (rounds[r]=rounds[r]||[]).push(g); });
+  const keys = Object.keys(rounds).sort((a,b)=> a.localeCompare(b, undefined, {numeric:true}));
+  return sectionTitle('Jogos por rodada') + keys.map(k=>`
+    <div class="round-group">
+      <div class="round-label">Rodada ${esc(k)}</div>
+      ${rounds[k].map(gameRow).join('')}
+    </div>`).join('');
+}
+
+function renderClassificacao(){
+  const table = {};
+  TEAMS.forEach(t=> table[t.id] = {nome:t.nome, j:0,v:0,e:0,d:0,gp:0,gc:0});
+  GAMES.filter(g=>g.status==='finalizado' && g.timeA && g.timeB).forEach(g=>{
+    const a = table[g.timeA], b = table[g.timeB];
+    const pa = Number(g.placarA)||0, pb = Number(g.placarB)||0;
+    if(a){ a.j++; a.gp+=pa; a.gc+=pb; }
+    if(b){ b.j++; b.gp+=pb; b.gc+=pa; }
+    if(pa>pb){ if(a) a.v++; if(b) b.d++; }
+    else if(pb>pa){ if(b) b.v++; if(a) a.d++; }
+    else { if(a) a.e++; if(b) b.e++; }
+  });
+  const rows = Object.values(table).map(t=> ({...t, sg: t.gp-t.gc, pts: t.v*3+t.e}));
+  rows.sort((a,b)=> b.pts-a.pts || b.sg-a.sg || b.gp-a.gp);
+  if(rows.length===0) return sectionTitle('Classificação') + `<div class="empty">Nenhuma equipe cadastrada ainda.</div>`;
+  return sectionTitle('Classificação') + `
+  <table>
+    <thead><tr><th>#</th><th>Time</th><th>J</th><th>V</th><th>E</th><th>D</th><th>GP</th><th>GC</th><th>SG</th><th>Pts</th></tr></thead>
+    <tbody>
+    ${rows.map((r,i)=>`<tr><td class="pos">${i+1}</td><td>${esc(r.nome)}</td><td>${r.j}</td><td>${r.v}</td><td>${r.e}</td><td>${r.d}</td><td>${r.gp}</td><td>${r.gc}</td><td>${r.sg}</td><td><b>${r.pts}</b></td></tr>`).join('')}
+    </tbody>
+  </table>`;
+}
+
+function galleryGrid(items){
+  if(items.length===0) return `<div class="empty">Nenhum item na galeria ainda.</div>`;
+  return `<div class="grid">${items.map(d=>`
+    <div class="card" data-open="gallery" data-id="${d.id}">
+      <div class="card-media">${d.tipo==='video' ? `<video src="${esc(d.url)}" muted></video>` : (d.url?`<div class="card-media" style="background-image:url('${esc(d.url)}')"></div>`:'sem mídia')}</div>
+      <div class="card-body"><p class="t">${esc(d.titulo)}</p><p class="s">${d.tipo==='video'?'Vídeo':'Foto'}${d.rodada?' · '+esc(d.rodada):''}</p></div>
+    </div>`).join('')}</div>`;
+}
+function renderGaleria(){
+  const items = galFilter==='all' ? GALLERY : GALLERY.filter(d=>d.tipo===galFilter);
+  return sectionTitle('Galeria multimídia') + `
+    <div class="cta-row" style="justify-content:flex-start;margin-bottom:18px;">
+      <button class="cta ${galFilter==='all'?'solid':'outline'}" data-galf="all">Tudo</button>
+      <button class="cta ${galFilter==='foto'?'solid':'outline'}" data-galf="foto">Fotos</button>
+      <button class="cta ${galFilter==='video'?'solid':'outline'}" data-galf="video">Vídeos</button>
+    </div>
+    ${galleryGrid(items)}`;
+}
+
+function renderTimes(){
+  if(TEAMS.length===0) return sectionTitle('Times') + `<div class="empty">Nenhum time cadastrado ainda.</div>`;
+  return sectionTitle(`Times (${TEAMS.length})`) + `<div class="grid">${TEAMS.map(t=>`
+    <div class="card" data-open="team" data-id="${t.id}">
+      <div class="card-media" style="${t.brasao?`background-image:url('${esc(t.brasao)}')`:''}">${t.brasao?'':'sem brasão'}</div>
+      <div class="card-body"><p class="t">${esc(t.nome)}</p><p class="s">${esc(t.responsavel||'Time')}</p></div>
+    </div>`).join('')}</div>`;
+}
+
+function renderArbitragem(){
+  if(REFEREES.length===0) return sectionTitle('Arbitragem') + `<div class="empty">Nenhum árbitro cadastrado ainda.</div>`;
+  return sectionTitle('Corpo de arbitragem') + `<div class="grid">${REFEREES.map(r=>`
+    <div class="card" data-open="referee" data-id="${r.id}">
+      <div class="card-media" style="${r.foto?`background-image:url('${esc(r.foto)}')`:''}">${r.foto?'':'sem foto'}</div>
+      <div class="card-body"><p class="t">${esc(r.nome)}</p><p class="s">${r.jogosApitados||0} jogos apitados</p></div>
+    </div>`).join('')}</div>`;
+}
+
+function renderOrganizacao(){
+  if(ORGANIZERS.length===0) return sectionTitle('Organização') + `<div class="empty">Nenhum organizador cadastrado ainda.</div>`;
+  return sectionTitle('Organização · ' + esc(CONFIG.organizacao)) + `<div class="grid">${ORGANIZERS.map(o=>`
+    <div class="card">
+      <div class="card-media" style="${o.foto?`background-image:url('${esc(o.foto)}')`:''}">${o.foto?'':'sem foto'}</div>
+      <div class="card-body"><p class="t">${esc(o.nome)}</p><p class="s">${esc(o.cargo||'')}</p></div>
+    </div>`).join('')}</div>`;
+}
+
+function renderPatrocinadores(){
+  if(SPONSORS.length===0) return sectionTitle('Patrocinadores') + `<div class="empty">Nenhum patrocinador cadastrado ainda.</div>`;
+  return sectionTitle('Apoiadores oficiais') + `<div class="grid">${SPONSORS.map(s=>`
+    <a class="card" href="${s.link?esc(s.link):'#'}" target="_blank" rel="noopener">
+      <div class="card-media" style="${s.logo?`background-image:url('${esc(s.logo)}')`:''}">${s.logo?'':'sem logo'}</div>
+      <div class="card-body"><p class="t">${esc(s.nome)}</p><p class="s">${esc(s.descricao||'')}</p></div>
+    </a>`).join('')}</div>`;
+}
+
+function renderPremiacao(){
+  return sectionTitle('Premiação') + `
+  <div class="prize-grid">
+    <div class="prize-card"><div class="medal">🥇</div><div class="place">1º Lugar</div><div class="amount">R$ 3.500,00</div><div class="items">Troféu Oficial · Medalhas</div></div>
+    <div class="prize-card"><div class="medal">🥈</div><div class="place">2º Lugar</div><div class="amount">R$ 1.500,00</div><div class="items">Troféu · Medalhas</div></div>
+    <div class="prize-card"><div class="medal">🥉</div><div class="place">3º Lugar</div><div class="amount">R$ 1.000,00</div><div class="items">Troféu · Medalhas</div></div>
+  </div>`;
+}
+
+function renderInscricoes(){
+  const wa = CONFIG.whatsapp ? `https://wa.me/${CONFIG.whatsapp.replace(/\D/g,'')}?text=${encodeURIComponent('Olá! Gostaria de inscrever minha equipe no '+CONFIG.nomeCampeonato)}` : null;
+  return sectionTitle('Inscrições') + `
+  <div class="content-card">
+    <p>Valor da inscrição: <b style="color:var(--gold-bright)">${esc(CONFIG.taxaInscricao)}</b> por equipe.</p>
+    <p>Taxa de arbitragem: <b style="color:var(--gold-bright)">${esc(CONFIG.taxaArbitragem)}</b> por equipe, em cada partida.</p>
+    <p>Congresso arbitral: <b style="color:var(--gold-bright)">${esc(CONFIG.dataCongresso)}</b>.</p>
+    <p>Para inscrever sua equipe, entre em contato com a organização (${esc(CONFIG.organizacao)}) pelo WhatsApp e informe o nome do time e responsável.</p>
+    ${CONFIG.telefone ? `<p class="phone-line">📞 <b style="color:var(--gold-bright)">${esc(CONFIG.telefone)}</b></p>` : ''}
+    ${wa ? `<a class="btn" href="${wa}" target="_blank" rel="noopener">📞 Inscrever pelo WhatsApp</a>` : `<div class="status-line">WhatsApp ainda não configurado pela organização.</div>`}
+  </div>`;
+}
+
+function renderLocalizacao(){
+  const addr = encodeURIComponent(CONFIG.endereco);
+  return sectionTitle('Localização do campo') + `
+  <div class="content-card">
+    <p>${esc(CONFIG.endereco)}</p>
+    <a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${addr}" target="_blank" rel="noopener">Como chegar</a>
+    <iframe src="https://www.google.com/maps?q=${addr}&output=embed" loading="lazy"></iframe>
+  </div>`;
+}
+
+function renderContato(){
+  const wa = CONFIG.whatsapp ? `https://wa.me/${CONFIG.whatsapp.replace(/\D/g,'')}` : null;
+  return sectionTitle('Contato') + `
+  <div class="content-card">
+    <p class="phone-line">📞 Telefone oficial: <b style="color:var(--gold-bright)">${esc(CONFIG.telefone || 'a definir')}</b></p>
+    <p>Organização: ${esc(CONFIG.organizacao)}</p>
+    ${wa ? `<a class="btn" href="${wa}" target="_blank" rel="noopener">📞 Falar no WhatsApp</a>` : ''}
+  </div>`;
+}
+
+/* ---- bind clicks for public pages (modals, filters) ---- */
+function bindPublic(route){
+  document.querySelectorAll('[data-open]').forEach(el=>{
+    el.addEventListener('click', ()=> openModal(el.dataset.open, el.dataset.id));
+  });
+  document.querySelectorAll('[data-galf]').forEach(el=>{
+    el.addEventListener('click', ()=>{ galFilter = el.dataset.galf; render(); });
+  });
+}
+
+function openModal(kind, id){
+  const box = document.getElementById('modal-box');
+  let html = '';
+  if(kind==='team'){
+    const t = TEAMS.find(x=>x.id===id); if(!t) return;
+    const squad = PLAYERS.filter(p=>p.time===t.id);
+    html = `<button class="modal-close" data-close>✕</button>
+      ${t.brasao?`<img class="modal-media" src="${esc(t.brasao)}" style="max-height:180px;object-fit:contain;background:#0d0c09"/>`:''}
+      <h2>${esc(t.nome)}</h2><div class="sub">Responsável: ${esc(t.responsavel||'—')}</div>
+      ${t.fotoEquipe?`<img class="modal-media" src="${esc(t.fotoEquipe)}"/>`:''}
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        ${t.uniformePrincipal?`<div><div style="font-size:10px;color:var(--muted);margin-bottom:4px;">UNIFORME PRINCIPAL</div><img src="${esc(t.uniformePrincipal)}" style="width:100px;border-radius:4px;"/></div>`:''}
+        ${t.uniformeReserva?`<div><div style="font-size:10px;color:var(--muted);margin-bottom:4px;">UNIFORME RESERVA</div><img src="${esc(t.uniformeReserva)}" style="width:100px;border-radius:4px;"/></div>`:''}
+      </div>
+      <div class="section-title" style="margin-top:18px;"><h2 style="font-size:12px;">Elenco (${squad.length})</h2><div class="rule"></div></div>
+      ${squad.length? squad.map(p=>`<div class="item-row"><img src="${esc(p.foto||'')}" onerror="this.style.display='none'"/><div class="info"><div class="t">#${esc(p.numero||'-')} ${esc(p.nome)}</div><div class="s">${esc(p.posicao||'')}</div></div></div>`).join('') : '<div class="empty">Sem jogadores cadastrados.</div>'}`;
+  }
+  if(kind==='player'){
+    const p = PLAYERS.find(x=>x.id===id); if(!p) return;
+    html = `<button class="modal-close" data-close>✕</button>
+      ${p.foto?`<img class="modal-media" src="${esc(p.foto)}"/>`:''}
+      <h2>${esc(p.nome)}</h2><div class="sub">${esc(p.posicao||'')} · ${esc(teamName(p.time))} · #${esc(p.numero||'-')}</div>
+      <div class="stat-row">
+        <div class="stat-pill"><b>${p.gols||0}</b>Gols</div>
+        <div class="stat-pill"><b>${p.assistencias||0}</b>Assist.</div>
+        <div class="stat-pill"><b>${p.jogos||0}</b>Jogos</div>
+        <div class="stat-pill"><b>${p.amarelos||0}</b>Amarelos</div>
+        <div class="stat-pill"><b>${p.vermelhos||0}</b>Vermelhos</div>
+      </div>`;
+  }
+  if(kind==='referee'){
+    const r = REFEREES.find(x=>x.id===id); if(!r) return;
+    html = `<button class="modal-close" data-close>✕</button>
+      ${r.foto?`<img class="modal-media" src="${esc(r.foto)}"/>`:''}
+      <h2>${esc(r.nome)}</h2><div class="sub">Árbitro</div>
+      <div class="stat-row">
+        <div class="stat-pill"><b>${r.jogosApitados||0}</b>Jogos apitados</div>
+        <div class="stat-pill"><b>${r.cartoes||0}</b>Cartões aplicados</div>
+      </div>
+      ${r.obs?`<p style="color:var(--muted);font-size:12.5px;margin-top:12px;">${esc(r.obs)}</p>`:''}`;
+  }
+  if(kind==='gallery'){
+    const g = GALLERY.find(x=>x.id===id); if(!g) return;
+    html = `<button class="modal-close" data-close>✕</button>
+      ${g.tipo==='video' ? `<video class="modal-media" src="${esc(g.url)}" controls autoplay style="max-height:340px;"></video>` : `<img class="modal-media" src="${esc(g.url)}" style="max-height:340px;object-fit:contain;"/>`}
+      <h2>${esc(g.titulo)}</h2><div class="sub">${g.rodada?esc(g.rodada):''}</div>`;
+  }
+  box.innerHTML = html;
+  document.getElementById('modal-overlay').classList.add('show');
+  box.querySelector('[data-close]').addEventListener('click', closeModal);
+}
+function closeModal(){ document.getElementById('modal-overlay').classList.remove('show'); }
+document.getElementById('modal-overlay').addEventListener('click', e=>{ if(e.target.id==='modal-overlay') closeModal(); });
+
+/* ============================================================
+   ADMIN GATE
+============================================================ */
+document.getElementById('gate-btn').addEventListener('click', tryEnter);
+document.getElementById('gate-pass').addEventListener('keydown', e=>{ if(e.key==='Enter') tryEnter(); });
+function tryEnter(){
+  const val = document.getElementById('gate-pass').value;
+  if(val === ADMIN_PASS){ adminUnlocked = true; document.getElementById('gate-err').textContent=''; render(); }
+  else document.getElementById('gate-err').textContent = 'Senha incorreta.';
+}
+
+/* ============================================================
+   ADMIN — generic entity CRUD engine
+============================================================ */
+const ENTITY_SCHEMAS = {
+  teams: { label:'Times', displayImg:'brasao', displayTitle:'nome', displaySub:'responsavel', fields:[
+    {key:'nome', label:'Nome do time', type:'text', required:true},
+    {key:'responsavel', label:'Responsável pela equipe', type:'text'},
+    {key:'brasao', label:'Brasão / escudo', type:'image'},
+    {key:'fotoEquipe', label:'Fotografia da equipe', type:'image'},
+    {key:'uniformePrincipal', label:'Uniforme principal', type:'image'},
+    {key:'uniformeReserva', label:'Uniforme reserva', type:'image'},
+  ]},
+  players: { label:'Jogadores', displayImg:'foto', displayTitle:'nome', displaySub:'posicao', fields:[
+    {key:'nome', label:'Nome completo', type:'text', required:true},
+    {key:'numero', label:'Número da camisa', type:'text'},
+    {key:'posicao', label:'Posição em campo', type:'text'},
+    {key:'time', label:'Equipe atual', type:'select', source:'teams'},
+    {key:'foto', label:'Fotografia', type:'image'},
+    {key:'gols', label:'Gols marcados', type:'number'},
+    {key:'assistencias', label:'Assistências', type:'number'},
+    {key:'amarelos', label:'Cartões amarelos', type:'number'},
+    {key:'vermelhos', label:'Cartões vermelhos', type:'number'},
+    {key:'jogos', label:'Partidas disputadas', type:'number'},
+  ]},
+  referees: { label:'Árbitros', displayImg:'foto', displayTitle:'nome', displaySub:null, fields:[
+    {key:'nome', label:'Nome completo', type:'text', required:true},
+    {key:'foto', label:'Fotografia', type:'image'},
+    {key:'jogosApitados', label:'Jogos apitados', type:'number'},
+    {key:'cartoes', label:'Cartões aplicados', type:'number'},
+    {key:'obs', label:'Observações', type:'textarea'},
+  ]},
+  games: { label:'Jogos / Rodadas', displayImg:null, displayTitle:'__game', displaySub:null, fields:[
+    {key:'rodada', label:'Rodada', type:'text', required:true},
+    {key:'timeA', label:'Time A', type:'select', source:'teams'},
+    {key:'timeB', label:'Time B', type:'select', source:'teams'},
+    {key:'data', label:'Data', type:'date'},
+    {key:'hora', label:'Horário', type:'time'},
+    {key:'campo', label:'Campo', type:'text'},
+    {key:'arbitro', label:'Árbitro responsável', type:'select', source:'referees'},
+    {key:'status', label:'Status', type:'select', options:['agendado','finalizado']},
+    {key:'placarA', label:'Placar time A', type:'number'},
+    {key:'placarB', label:'Placar time B', type:'number'},
+  ]},
+  gallery: { label:'Galeria', displayImg:'url', displayTitle:'titulo', displaySub:'tipo', fields:[
+    {key:'titulo', label:'Título / legenda', type:'text', required:true},
+    {key:'rodada', label:'Rodada / evento', type:'text'},
+    {key:'tipo', label:'Tipo de mídia', type:'select', options:['foto','video']},
+    {key:'url', label:'Fotografia ou vídeo', type:'image'},
+  ]},
+  organizers: { label:'Organização', displayImg:'foto', displayTitle:'nome', displaySub:'cargo', fields:[
+    {key:'nome', label:'Nome completo', type:'text', required:true},
+    {key:'cargo', label:'Cargo exercido', type:'text'},
+    {key:'descricao', label:'Descrição da função', type:'textarea'},
+    {key:'foto', label:'Fotografia', type:'image'},
+  ]},
+  sponsors: { label:'Patrocinadores', displayImg:'logo', displayTitle:'nome', displaySub:'descricao', fields:[
+    {key:'nome', label:'Nome do patrocinador', type:'text', required:true},
+    {key:'descricao', label:'Descrição', type:'text'},
+    {key:'link', label:'Link do site', type:'url'},
+    {key:'logo', label:'Logomarca', type:'image'},
+  ]},
+};
+
+function dataFor(key){ return {teams:TEAMS, players:PLAYERS, referees:REFEREES, games:GAMES, gallery:GALLERY, organizers:ORGANIZERS, sponsors:SPONSORS}[key]; }
+
+function renderAdmin(){
+  const tabs = ['config', ...Object.keys(ENTITY_SCHEMAS)];
+  return `
+  <div class="section-title"><h2>Painel administrativo</h2><div class="rule"></div></div>
+  <div class="admin-tabs">
+    <button data-atab="config" class="active">Configurações</button>
+    ${Object.entries(ENTITY_SCHEMAS).map(([k,s])=>`<button data-atab="${k}">${esc(s.label)}</button>`).join('')}
+  </div>
+  <div class="admin-panel active" id="admin-config">${renderConfigForm()}</div>
+  ${Object.keys(ENTITY_SCHEMAS).map(k=>`<div class="admin-panel" id="admin-${k}">${renderEntityAdmin(k)}</div>`).join('')}
+  `;
+}
+
+function renderConfigForm(){
+  const f = (key,label,type='text') => `<div class="field"><label>${esc(label)}</label><input type="${type}" id="cfg-${key}" value="${esc(CONFIG[key]||'')}"/></div>`;
+  return `<div class="form-card">
+    <h3>Informações gerais do campeonato</h3>
+    ${f('nomeCampeonato','Nome do campeonato')}
+    ${f('slogan','Slogan')}
+    <div class="grid2">${f('dataInicio','Data de início')}${f('diaJogos','Dia dos jogos')}</div>
+    <div class="grid2">${f('totalTimes','Total de equipes')}${f('organizacao','Organização oficial')}</div>
+    <div class="grid2">${f('taxaInscricao','Taxa de inscrição')}${f('taxaArbitragem','Taxa de arbitragem')}</div>
+    ${f('dataCongresso','Data do congresso arbitral')}
+    ${f('endereco','Endereço do campo')}
+    <div class="grid2">${f('whatsapp','WhatsApp (só números, com DDI/DDD)')}${f('telefone','Telefone oficial')}</div>
+    <button class="btn btn-block" id="cfg-save">Salvar configurações</button>
+    <div class="status-line" id="cfg-status"></div>
+  </div>`;
+}
+
+function fieldInputHtml(f){
+  if(f.type==='select'){
+    let opts = [];
+    if(f.source){ opts = dataFor(f.source).map(x=>({v:x.id, l:x.nome})); }
+    else if(f.options){ opts = f.options.map(o=>({v:o,l:o})); }
+    return `<select id="fld-${f.key}"><option value="">—</option>${opts.map(o=>`<option value="${esc(o.v)}">${esc(o.l)}</option>`).join('')}</select>`;
+  }
+  if(f.type==='textarea') return `<textarea id="fld-${f.key}"></textarea>`;
+  if(f.type==='image'){
+    return `<input type="url" id="fld-${f.key}-url" placeholder="Cole a URL da mídia"/>
+      <input type="file" id="fld-${f.key}-file" accept="image/*,video/*"/>
+      <div style="font-size:10.5px;color:var(--muted);margin-top:4px;">Envie um arquivo ou cole uma URL — se enviar arquivo, ele terá prioridade.</div>`;
+  }
+  return `<input type="${f.type==='number'?'number':f.type==='date'?'date':f.type==='time'?'time':f.type==='url'?'url':'text'}" id="fld-${f.key}"/>`;
+}
+
+function renderEntityAdmin(key){
+  const schema = ENTITY_SCHEMAS[key];
+  const items = dataFor(key);
+  return `
+  <div class="form-card">
+    <h3>Adicionar em ${esc(schema.label)}</h3>
+    <div class="grid2">
+    ${schema.fields.map(f=>`<div class="field" style="${f.type==='textarea'||f.type==='image'?'grid-column:1/-1;':''}"><label>${esc(f.label)}</label>${fieldInputHtml(f)}</div>`).join('')}
+    </div>
+    <button class="btn btn-block" data-esubmit="${key}">Adicionar</button>
+    <div class="bar-wrap" id="ent-${key}-bar-wrap"><div class="bar" id="ent-${key}-bar"></div></div>
+    <div class="status-line" id="ent-${key}-status"></div>
+  </div>
+  <div>
+    ${items.length===0 ? `<div class="empty">Nada cadastrado ainda.</div>` : items.map(it=>entityRow(key, schema, it)).join('')}
+  </div>`;
+}
+
+function entityRow(key, schema, it){
+  let title, sub;
+  if(schema.displayTitle==='__game'){
+    title = `${teamName(it.timeA)} vs ${teamName(it.timeB)}`;
+    sub = `Rodada ${it.rodada||'-'} · ${it.status||'agendado'}`;
+  } else {
+    title = it[schema.displayTitle] || '(sem nome)';
+    sub = schema.displaySub ? (it[schema.displaySub]||'') : '';
+  }
+  const img = schema.displayImg ? it[schema.displayImg] : null;
+  return `<div class="item-row">
+    ${img ? `<img src="${esc(img)}" onerror="this.style.display='none'"/>` : `<div class="ph"></div>`}
+    <div class="info"><div class="t">${esc(title)}</div><div class="s">${esc(sub)}</div></div>
+    <button class="del" data-edel="${key}" data-id="${it.id}">✕</button>
+  </div>`;
+}
+
+/* ---- Admin bindings ---- */
+function bindAdmin(){
+  document.querySelectorAll('[data-atab]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      document.querySelectorAll('[data-atab]').forEach(b=>b.classList.remove('active'));
+      document.querySelectorAll('.admin-panel').forEach(p=>p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('admin-'+btn.dataset.atab).classList.add('active');
+    });
+  });
+
+  const cfgSave = document.getElementById('cfg-save');
+  if(cfgSave) cfgSave.addEventListener('click', async ()=>{
+    const upd = {};
+    ['nomeCampeonato','slogan','dataInicio','diaJogos','totalTimes','organizacao','taxaInscricao','taxaArbitragem','dataCongresso','endereco','whatsapp','telefone'].forEach(k=>{
+      upd[k] = document.getElementById('cfg-'+k).value.trim();
+    });
+    const st = document.getElementById('cfg-status');
+    try{ st.textContent='Salvando...'; st.className='status-line';
+      await db.collection('config').doc('site').set(upd, {merge:true});
+      st.textContent='Configurações salvas.'; st.className='status-line ok';
+    }catch(e){ st.textContent=e.message; st.className='status-line err'; }
+  });
+
+  document.querySelectorAll('[data-esubmit]').forEach(btn=>{
+    btn.addEventListener('click', ()=> submitEntity(btn.dataset.esubmit));
+  });
+  document.querySelectorAll('[data-edel]').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      if(!confirm('Remover este item?')) return;
+      try{ await db.collection(btn.dataset.edel).doc(btn.dataset.id).delete(); }
+      catch(e){ alert('Erro ao remover: '+e.message); }
+    });
+  });
+}
+
+async function uploadFile(file, folder, statusPrefix){
+  const path = `${folder}/${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`;
+  const ref = storage.ref().child(path);
+  const task = ref.put(file);
+  const barWrap = document.getElementById(statusPrefix+'-bar-wrap');
+  const bar = document.getElementById(statusPrefix+'-bar');
+  if(barWrap) barWrap.style.display='block';
+  return new Promise((resolve, reject)=>{
+    task.on('state_changed',
+      snap => { if(bar) bar.style.width = Math.round((snap.bytesTransferred/snap.totalBytes)*100)+'%'; },
+      err => { if(barWrap) barWrap.style.display='none'; reject(err); },
+      async () => { const url = await task.snapshot.ref.getDownloadURL(); if(barWrap) barWrap.style.display='none'; resolve(url); }
+    );
+  });
+}
+
+async function submitEntity(key){
+  const schema = ENTITY_SCHEMAS[key];
+  const statusPrefix = 'ent-'+key;
+  const statusEl = document.getElementById(statusPrefix+'-status');
+  const doc = {};
+  try{
+    for(const f of schema.fields){
+      if(f.type==='image'){
+        const fileInput = document.getElementById(`fld-${f.key}-file`);
+        const urlInput = document.getElementById(`fld-${f.key}-url`);
+        const file = fileInput.files[0];
+        if(file){
+          statusEl.textContent = 'Enviando arquivo...'; statusEl.className='status-line';
+          doc[f.key] = await uploadFile(file, key, statusPrefix);
+        } else if(urlInput.value.trim()){
+          doc[f.key] = urlInput.value.trim();
+        } else {
+          doc[f.key] = '';
+        }
+      } else {
+        const el = document.getElementById('fld-'+f.key);
+        let val = el.value;
+        if(f.type==='number') val = val === '' ? 0 : Number(val);
+        if(f.required && !val){ throw new Error(`Preencha o campo "${f.label}".`); }
+        doc[f.key] = val;
+      }
+    }
+    doc.createdAt = firebase.firestore.FieldValue.serverTimestamp();
+    await db.collection(key).add(doc);
+    statusEl.textContent = 'Adicionado com sucesso.'; statusEl.className='status-line ok';
+    schema.fields.forEach(f=>{
+      if(f.type==='image'){ document.getElementById(`fld-${f.key}-file`).value=''; document.getElementById(`fld-${f.key}-url`).value=''; }
+      else { const el = document.getElementById('fld-'+f.key); if(el) el.value=''; }
+    });
+  }catch(e){
+    statusEl.textContent = e.message || 'Erro ao salvar.'; statusEl.className='status-line err';
+  }
+}
+</script>
+</body>
+</html>
